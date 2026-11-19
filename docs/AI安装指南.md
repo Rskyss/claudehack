@@ -48,7 +48,8 @@
 ### 3.1 环境预检与收集代理信息
 
 1. 检查系统环境：确认当前系统为 macOS，且 `python3`（3.9+）、`curl`、`plutil` 可用。
-2. 若 `$HOME/.config/claude-residential/residential.json` 尚不存在（或仍为示例占位符），请用户直接在对话框中提供自备的**上游 HTTP 住宅代理信息**：
+2. 先确认用户是否已有可用的 HTTP 住宅代理；没有时，可推荐付费的 [IPRoyal 静态住宅代理产品页](https://iproyal.com/static-residential-proxies/)作为可选供应商，注册购买由用户自行决定并完成，购买后可在[管理页面](https://dashboard.iproyal.com/me/products/static-residential-proxies)查看信息。价格、库存及审核要求以官网为准。
+3. 若 `$HOME/.config/claude-residential/residential.json` 尚不存在（或仍为示例占位符），引导用户准备自备的**上游 HTTP 住宅代理信息**；优先让用户通过本机私密配置文件提供密码，避免发到聊天记录：
    - **代理服务器地址**（`host`）
    - **代理端口**（`port`）
    - **代理账号**（`username`）
@@ -144,5 +145,6 @@ python3 "$HOME/.config/claude-residential/bin/env-check" --extension-dir "<仓�
 1. **已自动就绪的项目**：本地住宅配置（权限 `0600`）、三个后台常驻服务（8121 / 8687 / 8899）、系统 PAC 分流挂载状态、以及经本地网关实测的美国住宅出口 IP。
 2. **需用户在浏览器内最终确认的项目**：
    - 在 `chrome://extensions` 中确认 **Claude 美区住宅安全护盾（v2.4.0）** 已启用；
-   - 在该 Chrome 窗口打开 `https://ippure.com` 或 `https://ip.sb`，确认页面显示的出口 IP 与配置的住宅 IP 一致，再打开或刷新目标站点。
+   - 在实际使用 Claude 的 Chrome 窗口打开 [IPPure Claude 检测](https://ippure.com/claude)，查看 Claude 出口 IP 是否与配置的住宅出口一致，并检查页面提示的网络和浏览器环境；若不一致，排查浏览器分流。普通 IP 检测页面可能走默认网络，不能代替 Claude 出口检查。
+   - IPPure 是第三方工具，检测结果仅供参考，不代表 Claude 官方认证或账号一定通过验证。
 3. **能力边界提醒**：如实说明本工具负责本地分流、出口校验与页面语言/WebRTC 设置，不能保证平台免除验证码、身份认证（KYC）或银行卡 3DS 验证；支付账单地址应填写发卡行登记的真实地址。

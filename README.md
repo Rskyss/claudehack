@@ -6,7 +6,7 @@
 
 让指定站点使用明确的代理出口，让日常流量继续遵循原有网络设置。
 
-![Repository: v0.3](https://img.shields.io/badge/repository-v0.3-182b40?style=flat-square)
+![Repository: v0.3.1](https://img.shields.io/badge/repository-v0.3.1-182b40?style=flat-square)
 ![Platform: macOS](https://img.shields.io/badge/platform-macOS-182b40?style=flat-square)
 ![Python: 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB?style=flat-square)
 ![Dependencies: Python standard library](https://img.shields.io/badge/dependencies-stdlib-4b7861?style=flat-square)
@@ -54,6 +54,12 @@ ClaudeHack 将 **HTTP CONNECT 网关、SOCKS5 分流、PAC、Chrome 扩展与 CL
 ```
 
 **插件不包含住宅 IP，也不负责配置 PAC 或代理。** 只安装插件，网页仍使用浏览器原有网络出口；完整的网络分流需要本地服务与代理配置配合。
+
+### 住宅代理准备与验证
+
+1. 已有可用的 HTTP 住宅代理可直接使用；没有的话，可自行选择供应商，例如 [IPRoyal 静态住宅代理](https://iproyal.com/static-residential-proxies/)（付费，购买条件以官网为准），购买后可在[管理页面](https://dashboard.iproyal.com/me/products/static-residential-proxies)查看信息。
+2. 告诉 AI 你需要配置代理；准备好代理地址、端口、账号和密码。优先通过本机私密配置文件提供密码，不要将凭据上传到仓库或公开分享。
+3. 配置后让 AI 运行环境自检，再用实际使用 Claude 的 Chrome 窗口打开 [IPPure Claude 检测](https://ippure.com/claude)，查看 Claude 出口 IP 是否符合预期，以及页面显示的网络和浏览器环境提示。IPPure 是第三方检测，结果仅供参考，不能保证免验证码或身份验证。
 
 ## 工作原理
 
