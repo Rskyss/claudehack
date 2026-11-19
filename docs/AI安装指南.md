@@ -147,4 +147,4 @@ python3 "$HOME/.config/claude-residential/bin/env-check" --extension-dir "<仓�
    - 在 `chrome://extensions` 中确认 **Claude 美区住宅安全护盾（v2.4.0）** 已启用；
    - 在实际使用 Claude 的 Chrome 窗口打开 [IPPure Claude 检测](https://ippure.com/claude)，查看 Claude 出口 IP 是否与配置的住宅出口一致，并检查页面提示的网络和浏览器环境；若不一致，排查浏览器分流。普通 IP 检测页面可能走默认网络，不能代替 Claude 出口检查。
    - IPPure 是第三方工具，检测结果仅供参考，不代表 Claude 官方认证或账号一定通过验证。
-3. **能力边界提醒**：如实说明本工具负责本地分流、出口校验与页面语言/WebRTC 设置，不能保证平台免除验证码、身份认证（KYC）或银行卡 3DS 验证；支付账单地址应填写发卡行登记的真实地址。
+3. **能力边界提醒**：本工具负责本地分流、出口校验与部分页面语言、时区和 WebRTC 设置；时间接口覆盖不完整，可能影响网页，不能保证无时区泄露。不能保证平台免除验证码、身份认证（KYC）或银行卡 3DS 验证；支付账单地址应填写发卡行登记的真实地址。

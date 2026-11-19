@@ -6,7 +6,7 @@
 
 让指定站点使用明确的代理出口，让日常流量继续遵循原有网络设置。
 
-![Repository: v0.3.1](https://img.shields.io/badge/repository-v0.3.1-182b40?style=flat-square)
+![Repository: v0.3.2](https://img.shields.io/badge/repository-v0.3.2-182b40?style=flat-square)
 ![Platform: macOS](https://img.shields.io/badge/platform-macOS-182b40?style=flat-square)
 ![Python: 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB?style=flat-square)
 ![Dependencies: Python standard library](https://img.shields.io/badge/dependencies-stdlib-4b7861?style=flat-square)
@@ -29,7 +29,7 @@ ClaudeHack 将 **HTTP CONNECT 网关、SOCKS5 分流、PAC、Chrome 扩展与 CL
 | **按域名分流** | PAC 与 SOCKS5 分流器使用 91 个保护域名后缀、10 个豁免子域（含 Muse / Meta AI） |
 | **代理失败时拒绝请求** | 命中保护名单的 PAC 结果不含 `DIRECT`；网关配置无效时拒绝新连接 |
 | **连接重试与清理** | 错峰并发、渐进退避，并处理超时后的迟到连接和转发失败资源回收 |
-| **浏览器环境设置** | Chrome 扩展在 Claude、Muse/Meta AI、Google、支付与验真等匹配页面调整语言并限制非代理 WebRTC UDP；时间接口保持浏览器原生行为 |
+| **浏览器环境设置** | Chrome 扩展在匹配页面设置美式英语和美东时间，并限制非代理 WebRTC UDP；时间设置有兼容性限制，见能力边界 |
 | **CLI 启动校验** | 启动前检查实际出口，注入代理环境变量，提供独立配置目录入口 |
 | **macOS 常驻运行** | 提供 launchd 模板及由 root 管理的代理守护程序部署方案 |
 | **AI 辅助部署与真机自检** | 提供面向外部 AI 的[安装与体检指南](docs/AI安装指南.md)及 `bin/env-check` 真机环境自检工具 |
@@ -94,7 +94,7 @@ flowchart LR
 
 加载后请保留该文件夹。移动或删除它可能导致扩展无法加载。后续更新文件后，在扩展管理页面点击该扩展的刷新按钮，再刷新目标网页。
 
-这条路线只需安装浏览器插件；下方三个 Python 服务属于完整代理路线，无需为了加载插件而运行。语言等页面注入作用于匹配页面及已实现的 API；日期与时区由浏览器原生接口提供；WebRTC 策略作用于安装扩展的整个 Chrome 配置文件，该配置文件内其他网页也共用这项策略。具体范围见[能力边界](#能力边界)。
+这条路线只需安装浏览器插件；下方三个 Python 服务属于完整代理路线，无需为了加载插件而运行。语言和美东时间设置作用于匹配页面及已实现的 API；WebRTC 策略作用于安装扩展的整个 Chrome 配置文件，该配置文件内其他网页也共用这项策略。具体范围见[能力边界](#能力边界)。
 
 ### B. 完整代理环境（macOS）
 
@@ -141,7 +141,7 @@ chmod 600 "$HOME/.config/claude-residential/residential.json"
 | `username` / `password` | 上游代理凭据 |
 | `expected_ip` | CLI 启动时要求匹配的公网出口 IP |
 | `local_proxy` | CLI 使用的本地代理地址，默认 `http://127.0.0.1:8121` |
-| `timezone` / `locale` | 维护记录；扩展不改写日期或时区，语言仍由扩展代码设置；CLI 设置见启动脚本 |
+| `timezone` / `locale` | 维护记录；扩展使用代码中固定的美东时区和美式英语，CLI 设置见启动脚本 |
 | `expires_at` | 到期日记录，当前不触发自动提醒或按日期拦截 |
 
 示例中的 `203.0.113.10` 是文档专用地址，不能用于真实联网。`0600` 权限限制文件访问，并不代表凭据经过加密。
@@ -300,7 +300,7 @@ bash -n macos/proxy-guard.sh
 
 - **域名覆盖**：只有已列入名单且实际使用这些代理组件的请求受规则约束。新增第三方域名和银行验证页面不保证覆盖。
 - **配置文件隔离**：Chrome 独立配置文件提供存储层面的逻辑隔离，不等于独立硬件或操作系统。
-- **Worker 覆盖**：扩展仅对部分非 module 的 blob/data Worker 设置语言，未覆盖外部 URL Worker 和 module Worker；主页面及 Worker 的 Date / Intl.DateTimeFormat 均保持原生。
+- **时间及 Worker 覆盖**：扩展改写匹配页面部分日期、时区和语言接口；部分非 module 的 blob/data Worker 仅改写部分时间接口，未覆盖外部 URL Worker 和 module Worker。时间构造、修改和读取等接口可能不一致，网页显示和功能可能受影响，不能保证无时区泄露。
 - **CLI 隔离**：启动前出口检查与代理环境变量不等于操作系统级网络隔离，也不保证所有子进程都遵循代理设置。
 - **平台认证**：网络连通或第三方 IP 评分不能证明平台不会要求 KYC、验证码或银行卡认证。手机内购也不能被承诺为免 KYC 通道；账单地址应使用发卡行登记的真实地址。
 

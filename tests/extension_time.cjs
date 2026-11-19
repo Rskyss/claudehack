@@ -32,11 +32,15 @@ async function main() {
     try { await fn(); console.log('PASS ' + name); }
     catch (error) { failures++; console.error('FAIL ' + name + ': ' + error.message); }
   }
-  await check('main realm preserves native date results including DST and year boundary', () => {
+  await check('main realm aligns timezone and locale to America/New_York', () => {
     const ctx = realm();
-    const before = vm.runInContext(probe, ctx);
     vm.runInContext(source, ctx);
-    assert.equal(vm.runInContext(probe, ctx), before);
+    const probeResult = JSON.parse(vm.runInContext(probe, ctx));
+    for (const item of probeResult) {
+      assert.equal(item.zone, 'America/New_York');
+      assert.ok(item.offset === 240 || item.offset === 300);
+      assert.ok(item.text.includes('GMT-0400') || item.text.includes('GMT-0500'));
+    }
   });
   await check('inherited DateTimeFormat options are honored', () => {
     const ctx = realm();
@@ -60,7 +64,7 @@ async function main() {
     vm.runInContext(source, ctx);
     assert.equal(vm.runInContext(expression, ctx), before);
   });
-  await check('generated Worker bootstrap preserves native date results', async () => {
+  await check('generated Worker bootstrap aligns timezone to America/New_York', async () => {
     // Only the browser Worker launch boundary is replaced. Execute the actual
     // generated Blob script with real Date/Intl in a fresh worker-like realm.
     const ctx = realm({ Blob, URL, setTimeout() {}, Worker: class {
@@ -72,10 +76,13 @@ async function main() {
       const bootstrap = await resolveObjectURL(url).text();
       let imported;
       const worker = realm({ importScripts(url) { imported = url; } });
-      const before = vm.runInContext(probe, worker);
       vm.runInContext(bootstrap, worker);
       assert.equal(imported, 'blob:original-worker');
-      assert.equal(vm.runInContext(probe, worker), before);
+      const probeResult = JSON.parse(vm.runInContext(probe, worker));
+      for (const item of probeResult) {
+        assert.equal(item.zone, 'America/New_York');
+        assert.ok(item.offset === 240 || item.offset === 300);
+      }
     } finally { URL.revokeObjectURL(url); }
   });
   process.exitCode = failures ? 1 : 0;
