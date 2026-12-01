@@ -6,7 +6,7 @@
 
 让指定站点使用明确的代理出口，让日常流量继续遵循原有网络设置。
 
-![Repository: v0.3.2](https://img.shields.io/badge/repository-v0.3.2-182b40?style=flat-square)
+![Repository: v0.3.3](https://img.shields.io/badge/repository-v0.3.3-182b40?style=flat-square)
 ![Platform: macOS](https://img.shields.io/badge/platform-macOS-182b40?style=flat-square)
 ![Python: 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB?style=flat-square)
 ![Dependencies: Python standard library](https://img.shields.io/badge/dependencies-stdlib-4b7861?style=flat-square)
@@ -191,6 +191,8 @@ export PATH="$HOME/.config/claude-residential/bin:$PATH"
 
 `claude-a`、`claude-b` 分别使用独立的 Claude 配置目录。`--help` 与 `--version` 不执行联网检查；回归测试无需安装或登录 Claude。
 
+> **外部机器人 / 后台服务防绕过提醒**：非交互 shell、飞书/Telegram 机器人、自动化脚本与 `launchd` 服务不会自动读取 `~/.zshrc`。若由第三方程序或 AI 代为部署，必须显式调用 `$HOME/.config/claude-residential/bin/claude`（严禁写死 `$HOME/.local/bin/claude`），同时配置 `~/.zshrc` 与 `~/.zshenv`、`launchd` 中显式设置 `HOME` 且将门禁目录排在 `PATH` 第一位，并用 `/usage` 验证返回时区为 `America/New_York`。完整规则与 AI 口令见 [docs/AI安装指南.md](docs/AI安装指南.md#36-外部程序--机器人--launchd-调用-claude-cli-防绕过规则ai-必读)。
+
 ## 项目结构
 
 | 路径 | 职责 |
@@ -301,7 +303,7 @@ bash -n macos/proxy-guard.sh
 - **域名覆盖**：只有已列入名单且实际使用这些代理组件的请求受规则约束。新增第三方域名和银行验证页面不保证覆盖。
 - **配置文件隔离**：Chrome 独立配置文件提供存储层面的逻辑隔离，不等于独立硬件或操作系统。
 - **时间及 Worker 覆盖**：扩展改写匹配页面部分日期、时区和语言接口；部分非 module 的 blob/data Worker 仅改写部分时间接口，未覆盖外部 URL Worker 和 module Worker。时间构造、修改和读取等接口可能不一致，网页显示和功能可能受影响，不能保证无时区泄露。
-- **CLI 隔离**：启动前出口检查与代理环境变量不等于操作系统级网络隔离，也不保证所有子进程都遵循代理设置。
+- **CLI 隔离**：启动前出口检查与代理环境变量不等于操作系统级网络隔离，也不保证所有子进程都遵循代理设置。外部程序（如飞书机器人、IDE 插件、launchd 服务）若绕过 `~/.config/claude-residential/bin/claude` 直接调用 `~/.local/bin/claude`，住宅出口核验与美东时区锁定均不会生效。
 - **平台认证**：网络连通或第三方 IP 评分不能证明平台不会要求 KYC、验证码或银行卡认证。手机内购也不能被承诺为免 KYC 通道；账单地址应使用发卡行登记的真实地址。
 
 ## 开发与版本规范

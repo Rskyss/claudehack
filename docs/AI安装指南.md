@@ -125,7 +125,24 @@
 
 若用户同时使用终端 `claude` 命令：
 1. 确认底层 `$HOME/.local/bin/claude` 已安装。
-2. 提示或协助用户将 `export PATH="$HOME/.config/claude-residential/bin:$PATH"` 加入 `~/.zshrc`，使 `claude`、`claude-a`、`claude-b` 启动前自动校验住宅出口 IP。
+2. 提示或协助用户将 `export PATH="$HOME/.config/claude-residential/bin:$PATH"` 同时加入 `~/.zshrc` 和 `~/.zshenv`，使交互式与非交互式 `claude`、`claude-a`、`claude-b` 启动前均自动校验住宅出口 IP。
+
+### 3.6 外部程序 / 机器人 / launchd 调用 Claude CLI 防绕过规则（AI 必读）
+
+在本机开发或配置飞书/Telegram 机器人、自动化脚本、`launchd` 后台服务调用 Claude CLI 时，必须遵守：
+
+1. **禁止直调底层二进制**：严禁将路径写死为 `$HOME/.local/bin/claude`（受限沙盒下执行 `which claude` 可能看不到 `~/.config` 而误用底层路径）。
+2. **统一指向门禁入口**：代码默认值、`.env`（如 `CLAUDE_BIN`）与脚本必须显式使用 `$HOME/.config/claude-residential/bin/claude`。
+3. **补齐非交互环境**：
+   - `~/.zshrc` 与 `~/.zshenv` 均配置 `export PATH="$HOME/.config/claude-residential/bin:$PATH"`。
+   - 任何 `launchd` plist 的 `EnvironmentVariables` 必须显式设置 `HOME`，且把 `$HOME/.config/claude-residential/bin` 放在 `PATH` 第一位。
+4. **上线必验时区**：服务启动后检查启动路径日志，并触发一次 `/usage` 确认返回时区为 `America/New_York`；若出现 `Asia/Shanghai`，说明已绕过门禁，必须立刻修正。
+
+**可复制给其他 AI 的防绕过口令：**
+
+```text
+本机已装 Claude 住宅 IP 门禁：所有调用必须走 ~/.config/claude-residential/bin/claude，严禁直调 ~/.local/bin/claude；launchd 必须配 HOME 并把门禁目录放 PATH 第一位；完成后需确认生效时区为 America/New_York。
+```
 
 ---
 
