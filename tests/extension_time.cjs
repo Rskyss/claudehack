@@ -21,8 +21,11 @@ const probe = `JSON.stringify((() => {
 })())`;
 
 function realm(globals = {}) {
-  const ctx = vm.createContext(globals);
-  vm.runInContext('window = globalThis; self = globalThis;', ctx);
+  const ctx = vm.createContext({
+    location: { hostname: 'claude.ai', href: 'https://claude.ai/', ancestorOrigins: [] },
+    ...globals,
+  });
+  vm.runInContext("window = globalThis; self = globalThis; if (!('top' in globalThis)) top = globalThis;", ctx);
   return ctx;
 }
 
@@ -64,26 +67,50 @@ async function main() {
     vm.runInContext(source, ctx);
     assert.equal(vm.runInContext(expression, ctx), before);
   });
+  await check('non-protected top site skips shield without modifying globals', () => {
+    const ctx = realm({
+      location: {
+        hostname: 'challenges.cloudflare.com',
+        href: 'https://challenges.cloudflare.com/',
+        ancestorOrigins: ['https://dashboard.iproyal.com'],
+      },
+      top: {},
+    });
+    const before = vm.runInContext('({ dtf: Intl.DateTimeFormat, offset: Date.prototype.getTimezoneOffset })', ctx);
+    vm.runInContext(source, ctx);
+    const after = vm.runInContext('({ dtf: Intl.DateTimeFormat, offset: Date.prototype.getTimezoneOffset })', ctx);
+    assert.strictEqual(after.dtf, before.dtf);
+    assert.strictEqual(after.offset, before.offset);
+  });
   await check('generated Worker bootstrap aligns timezone to America/New_York', async () => {
-    // Only the browser Worker launch boundary is replaced. Execute the actual
-    // generated Blob script with real Date/Intl in a fresh worker-like realm.
+    // Only the browser Worker launch boundary is replaced. Capture the merged
+    // Blob synchronously inside the constructor because shield.js revokes the
+    // temporary URL immediately in finally.
     const ctx = realm({ Blob, URL, setTimeout() {}, Worker: class {
-      constructor(url) { this.scriptURL = url; }
+      constructor(url) {
+        this.scriptURL = url;
+        this.capturedBlob = resolveObjectURL(url);
+      }
     } });
     vm.runInContext(source, ctx);
-    const url = vm.runInContext(`new Worker('blob:original-worker').scriptURL`, ctx);
-    try {
-      const bootstrap = await resolveObjectURL(url).text();
-      let imported;
-      const worker = realm({ importScripts(url) { imported = url; } });
-      vm.runInContext(bootstrap, worker);
-      assert.equal(imported, 'blob:original-worker');
-      const probeResult = JSON.parse(vm.runInContext(probe, worker));
-      for (const item of probeResult) {
-        assert.equal(item.zone, 'America/New_York');
-        assert.ok(item.offset === 240 || item.offset === 300);
-      }
-    } finally { URL.revokeObjectURL(url); }
+    const workerInstance = vm.runInContext(`(() => {
+      const b = new Blob(['self.ranOriginal = true;'], { type: 'application/javascript' });
+      const u = URL.createObjectURL(b);
+      const w = new Worker(u);
+      URL.revokeObjectURL(u);
+      return w;
+    })()`, ctx);
+    assert.ok(workerInstance.capturedBlob, 'merged Blob should be captured');
+    const merged = await workerInstance.capturedBlob.text();
+    assert.ok(!merged.includes('importScripts('), 'must not use importScripts');
+    const worker = realm();
+    vm.runInContext(merged, worker);
+    assert.equal(worker.ranOriginal, true);
+    const probeResult = JSON.parse(vm.runInContext(probe, worker));
+    for (const item of probeResult) {
+      assert.equal(item.zone, 'America/New_York');
+      assert.ok(item.offset === 240 || item.offset === 300);
+    }
   });
   process.exitCode = failures ? 1 : 0;
 }

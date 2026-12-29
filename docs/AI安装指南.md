@@ -31,14 +31,14 @@
 ## 2. 路线 A 执行流程（仅安装 Chrome 浏览器插件）
 
 1. **确认固定存放目录**：确认当前仓库位于用户准备长期保留的位置（如 `$HOME/Applications/claudehack` 或文稿/桌面固定目录）。若在系统临时目录，先帮用户复制到固定路径，避免日后删除导致扩展失效。
-2. **校验扩展文件**：确认 `extension/manifest.json`、`extension/shield.js`、`extension/rules.json`、`extension/background.js` 齐全（当前版本 `2.4.0`）。
+2. **校验扩展文件**：确认 `extension/manifest.json`、`extension/shield.js`、`extension/rules.json`、`extension/background.js` 齐全（当前版本 `2.5.0`）。
 3. **打开目录并引导用户加载**：
    - 在 macOS 上运行 `open -R "<仓库路径>/extension/manifest.json"`，帮用户在访达（Finder）中直接高亮定位 `extension` 文件夹。
    - 用通俗中文提示用户在 Chrome 中完成以下 4 步：
      1. 打开要使用的 Chrome 窗口，在地址栏输入 `chrome://extensions` 并回车。
      2. 打开页面右上角的 **“开发者模式”** 开关。
      3. 点击左上角 **“加载已解压的扩展程序”**，选择刚才高亮的 **`extension` 文件夹**（注意：选择 `extension` 文件夹本身，不要选外层总文件夹或 ZIP 压缩包）。
-     4. 确认列表出现 **Claude 美区住宅安全护盾**（版本 **2.4.0**）且开关已启用，然后刷新目标网页。
+     4. 确认列表出现 **Claude 美区住宅安全护盾**（版本 **2.5.0**）且开关已启用，然后刷新目标网页。
    - 提醒用户：仅安装插件不会改变网络出口 IP；WebRTC 策略作用于该 Chrome 配置文件内的所有网页。
 
 ---
@@ -119,7 +119,7 @@
      - 按 [README.md](../README.md#macos-常驻部署) 的说明，经管理员授权部署 root 级 `proxy-guard` 守护服务。
 2. **引导建立独立 Chrome 配置文件并加载 `extension` 插件**：
    - 建议用户在 Chrome 右上角头像菜单新建一个**独立 Chrome 配置文件（分身窗口）**，避免与日常旧账号 Cookie 混用。
-   - 按上文**第 2 节（路线 A）**的步骤，帮用户在 Finder 中高亮 `extension` 文件夹，引导用户在 `chrome://extensions` 中开启开发者模式并加载 `extension` 文件夹（确认版本 `2.4.0` 启用）。
+   - 按上文**第 2 节（路线 A）**的步骤，帮用户在 Finder 中高亮 `extension` 文件夹，引导用户在 `chrome://extensions` 中开启开发者模式并加载 `extension` 文件夹（确认版本 `2.5.0` 启用）。
 
 ### 3.5（可选）配置终端 Claude CLI 出口门禁
 
@@ -161,7 +161,7 @@ python3 "$HOME/.config/claude-residential/bin/env-check" --extension-dir "<仓�
 根据自检输出，用通俗中文向用户汇总：
 1. **已自动就绪的项目**：本地住宅配置（权限 `0600`）、三个后台常驻服务（8121 / 8687 / 8899）、系统 PAC 分流挂载状态、以及经本地网关实测的美国住宅出口 IP。
 2. **需用户在浏览器内最终确认的项目**：
-   - 在 `chrome://extensions` 中确认 **Claude 美区住宅安全护盾（v2.4.0）** 已启用；
+   - 在 `chrome://extensions` 中确认 **Claude 美区住宅安全护盾（v2.5.0）** 已启用；
    - 在实际使用 Claude 的 Chrome 窗口打开 [IPPure Claude 检测](https://ippure.com/claude)，查看 Claude 出口 IP 是否与配置的住宅出口一致，并检查页面提示的网络和浏览器环境；若不一致，排查浏览器分流。普通 IP 检测页面可能走默认网络，不能代替 Claude 出口检查。
    - IPPure 是第三方工具，检测结果仅供参考，不代表 Claude 官方认证或账号一定通过验证。
 3. **能力边界提醒**：本工具负责本地分流、出口校验与部分页面语言、时区和 WebRTC 设置；时间接口覆盖不完整，可能影响网页，不能保证无时区泄露。不能保证平台免除验证码、身份认证（KYC）或银行卡 3DS 验证；支付账单地址应填写发卡行登记的真实地址。

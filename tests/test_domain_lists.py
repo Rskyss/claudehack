@@ -43,22 +43,16 @@ def _socks_domains() -> list[str]:
     return re.findall(r'"([^"]+)"', block.group(1))
 
 
-def _rules_domains() -> list[str]:
-    rules = json.loads((ROOT / "extension" / "rules.json").read_text(encoding="utf-8"))
-    found: list[str] = []
+def _rules_data() -> list[dict]:
+    return json.loads((ROOT / "extension" / "rules.json").read_text(encoding="utf-8"))
 
-    def walk(node) -> None:
-        if isinstance(node, dict):
-            if "requestDomains" in node and isinstance(node["requestDomains"], list):
-                found.extend(node["requestDomains"])
-            for value in node.values():
-                walk(value)
-        elif isinstance(node, list):
-            for item in node:
-                walk(item)
 
-    walk(rules)
-    return found
+def _shield_protected_domains() -> set[str]:
+    text = (ROOT / "extension" / "shield.js").read_text(encoding="utf-8")
+    block = re.search(r"const PROTECTED_DOMAINS = \[([\s\S]*?)\];", text)
+    if not block:
+        raise AssertionError("shield.js 缺少 PROTECTED_DOMAINS")
+    return set(re.findall(r'"([^"]+)"', block.group(1)))
 
 
 def _manifest_host_roots() -> set[str]:
@@ -82,10 +76,22 @@ class DomainListConsistencyTests(unittest.TestCase):
     def test_pac_socks_rules_same_ordered_list(self) -> None:
         pac = _pac_domains()
         socks = _socks_domains()
-        rules = _rules_domains()
         self.assertEqual(pac, socks)
-        self.assertEqual(pac, rules)
         self.assertEqual(len(pac), 91)
+
+        rules = _rules_data()
+        self.assertEqual([rule["id"] for rule in rules], [1, 2, 3])
+        r1 = rules[0]["condition"]["requestDomains"]
+        r2 = rules[1]["condition"]["requestDomains"]
+        r3 = rules[2]["condition"]["requestDomains"]
+        self.assertEqual(len(r1), len(set(r1)))
+        self.assertEqual(len(r2), len(set(r2)))
+        self.assertEqual(r2, r3)
+        self.assertEqual(set(r1) & set(r2), set())
+        self.assertEqual(set(r1) | set(r2), set(pac))
+        self.assertEqual(rules[1]["condition"]["topDomains"], r1)
+        self.assertEqual(rules[2]["condition"]["initiatorDomains"], r1)
+        self.assertEqual(_shield_protected_domains(), set(r1))
 
     def test_muse_meta_suffixes_present(self) -> None:
         pac = set(_pac_domains())
@@ -97,11 +103,11 @@ class DomainListConsistencyTests(unittest.TestCase):
         missing = [domain for domain in _pac_domains() if domain not in roots]
         self.assertEqual(missing, [])
 
-    def test_extension_version_is_2_4_0(self) -> None:
+    def test_extension_version_is_2_5_0(self) -> None:
         manifest = json.loads((ROOT / "extension" / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest.get("version"), "2.4.0")
+        self.assertEqual(manifest.get("version"), "2.5.0")
         shield = (ROOT / "extension" / "shield.js").read_text(encoding="utf-8")
-        self.assertIn("v2.4.0", shield.splitlines()[0])
+        self.assertIn("v2.5.0", shield.splitlines()[0])
 
 
 if __name__ == "__main__":

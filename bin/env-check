@@ -5,7 +5,7 @@
 1. 本地住宅代理配置文件（~/.config/claude-residential/residential.json）权限与有效性（不输出凭据原文）。
 2. 本地三个回环服务（8121 网关、8687 SOCKS5 分流、8899 PAC 服务）监听与 PAC 脚本响应。
 3. 系统 / 浏览器 PAC 自动代理挂载状态（scutil --proxy 或 Chrome ProxySettings 管理策略）。
-4. Chrome 扩展目录文件完整性（extension/ v2.4.0）。
+4. Chrome 扩展目录文件完整性（extension/ v2.5.0）。
 5. 经本地网关（127.0.0.1:8121）的实际公网出口 IP 与 expected_ip 比对。
 """
 from __future__ import annotations
@@ -405,7 +405,7 @@ def format_report(report: dict) -> str:
         lines.append("结论：❌ 环境尚未完全就绪，请按上方 ❌ 项逐一修复后重跑自检。")
 
     lines.append(
-        "提示：浏览器内仍需手动确认扩展已启用（chrome://extensions 显示 Claude 美区住宅安全护盾 v2.4.0）并刷新目标网页；"
+        "提示：浏览器内仍需手动确认扩展已启用（chrome://extensions 显示 Claude 美区住宅安全护盾 v2.5.0）并刷新目标网页；"
         "本检查仅验证本地路由与出口连通，不代表平台免验证码、免 KYC 或支付必然成功。"
     )
     return "\n".join(lines)

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Claude 美区住宅安全护盾",
-  "version": "2.4.0",
-  "description": "全链路美区住宅防护：全局阻断 WebRTC 宽带泄露；在 Claude、Muse/Meta AI、Google 账号/Gmail/搜索、Stripe 收银台、验证盾、指纹探针及验真页设置美东时区与美式英语，杜绝时区泄露。",
+  "version": "2.5.0",
+  "description": "全链路美区住宅防护：全局阻断 WebRTC 宽带泄露；仅在 Claude 等受保护主站及其内嵌验证盾、支付框与风控组件中精准启用美东时区与美式英语，日常浏览其他网站零干扰。",
   "icons": {
     "128": "icon128.png"
   },

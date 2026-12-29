@@ -6,11 +6,11 @@
 
 让指定站点使用明确的代理出口，让日常流量继续遵循原有网络设置。
 
-![Repository: v0.3.3](https://img.shields.io/badge/repository-v0.3.3-182b40?style=flat-square)
+![Repository: v0.3.4](https://img.shields.io/badge/repository-v0.3.4-182b40?style=flat-square)
 ![Platform: macOS](https://img.shields.io/badge/platform-macOS-182b40?style=flat-square)
 ![Python: 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB?style=flat-square)
 ![Dependencies: Python standard library](https://img.shields.io/badge/dependencies-stdlib-4b7861?style=flat-square)
-![Chrome extension: v2.4.0](https://img.shields.io/badge/extension-v2.4.0-c98769?style=flat-square)
+![Chrome extension: v2.5.0](https://img.shields.io/badge/extension-v2.5.0-c98769?style=flat-square)
 
 [安装方式](#安装方式) · [工作原理](#工作原理) · [快速开始](#快速开始) · [项目结构](#项目结构) · [验证与测试](#验证与测试) · [能力边界](#能力边界)
 
@@ -90,7 +90,7 @@ flowchart LR
 3. 把解压目录放在你准备长期保留的位置。在要使用插件的 Chrome 配置文件中，打开 `chrome://extensions`。
 4. 打开右上角的 **开发者模式**，点击 **加载已解压的扩展程序**。
 5. 选择 **`extension` 文件夹**。不要选择 ZIP 文件、整个 `claudehack-main` 项目目录或单独的 `manifest.json` 文件。
-6. 确认扩展列表出现 **Claude 美区住宅安全护盾**、版本 **2.4.0**，处于启用状态，且没有加载错误；重新加载希望应用设置的网页。
+6. 确认扩展列表出现 **Claude 美区住宅安全护盾**、版本 **2.5.0**，处于启用状态，且没有加载错误；重新加载希望应用设置的网页。
 
 加载后请保留该文件夹。移动或删除它可能导致扩展无法加载。后续更新文件后，在扩展管理页面点击该扩展的刷新按钮，再刷新目标网页。
 
@@ -201,7 +201,7 @@ export PATH="$HOME/.config/claude-residential/bin:$PATH"
 | [`gateway/split_proxy.py`](gateway/split_proxy.py) | SOCKS5 域名分流，端口 `8687` |
 | [`gateway/proxy.pac`](gateway/proxy.pac) | 浏览器自动代理规则 |
 | [`gateway/pac_server.py`](gateway/pac_server.py) | 本地 PAC 服务，端口 `8899` |
-| [`extension/`](extension/) | Chrome 扩展 v2.4.0 |
+| [`extension/`](extension/) | Chrome 扩展 v2.5.0 |
 | [`bin/`](bin/) | Claude CLI 包装器、配置目录入口与真机环境自检工具 [`bin/env-check`](bin/env-check) |
 | [`config/`](config/) | 脱敏配置示例 |
 | [`macos/`](macos/) | 守护脚本、Swift helper 源码模板与 launchd 模板 |

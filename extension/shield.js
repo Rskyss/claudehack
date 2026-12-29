@@ -1,7 +1,85 @@
-// Claude 智能分网站美区环境护盾 v2.4.0
-// 仅在 Claude 全系、Muse/Meta AI 全系、Google 账号/Gmail/搜索、Stripe 支付收银台、人机验证盾、设备指纹探针与验真检测页生效，日常国内网站零触发
+// Claude 智能分网站美区环境护盾 v2.5.0
+// 仅在 Claude 全系、Muse/Meta AI 全系、Google 账号/Gmail/搜索、Stripe 支付收银台、验真检测页及其内嵌组件中生效，日常浏览其他网站零触发
 (function () {
   "use strict";
+
+  const PROTECTED_DOMAINS = [
+    "claude.ai", "claude.com", "anthropic.com", "claudeusercontent.com",
+    "claudemcpclient.com", "claudemcpcontent.com", "anthropic.statuspage.io",
+    "google.com", "gmail.com", "googlemail.com", "accounts.youtube.com", "withgoogle.com",
+    "stripe.com", "stripe.network", "stripecdn.com", "link.com", "withpersona.com",
+    "muse.ai", "meta.ai", "meta.com", "metaaivm.com", "metaaiusercontent.com",
+    "ecto1usercontent.com", "meta-agents-apps.workers.dev", "facebook.com", "instagram.com",
+    "ippure.com", "ipin.io", "ipinfo.io", "ipinfo.cv", "ipapi.co", "ipip.net",
+    "ipify.org", "icanhazip.com", "ip.sb", "net.coffee", "ipkk.com", "ipchaxun.net",
+    "123169.xyz", "999831.xyz", "ip138.com", "ping0.cc", "scamalytics.com",
+    "whoer.net", "browserleaks.com", "browserleaks.net", "browserleaks.org", "creepjs.com"
+  ];
+
+  const EXCLUDED_DOMAINS = [
+    "dl.google.com", "drive.google.com", "docs.google.com",
+    "photos.google.com", "takeout.google.com", "translate.google.com",
+    "update.googleapis.com", "storage.googleapis.com",
+    "commondatastorage.googleapis.com", "translate.googleapis.com"
+  ];
+
+  function extractHostname(urlOrOrigin) {
+    if (!urlOrOrigin || typeof urlOrOrigin !== "string") return "";
+    let s = urlOrOrigin.trim();
+    if (!s || s === "null" || s.indexOf("about:") === 0 || s.indexOf("data:") === 0) return "";
+    if (s.indexOf("blob:") === 0) s = s.slice(5);
+    try {
+      const host = new URL(s).hostname.toLowerCase().replace(/\.+$/, "");
+      return host;
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function matchDomainList(host, list) {
+    for (let i = 0; i < list.length; i++) {
+      const d = list[i];
+      if (host === d || host.endsWith("." + d)) return true;
+    }
+    return false;
+  }
+
+  function isProtectedHost(host) {
+    if (!host) return false;
+    if (matchDomainList(host, EXCLUDED_DOMAINS)) return false;
+    return matchDomainList(host, PROTECTED_DOMAINS);
+  }
+
+  function resolveTopHostname(win) {
+    try {
+      const loc = win.location;
+      if (win === win.top) {
+        let host = (loc && loc.hostname ? loc.hostname : "").toLowerCase().replace(/\.+$/, "");
+        if (!host) host = extractHostname(win.origin) || extractHostname(loc && loc.href);
+        return host;
+      }
+      // 处于嵌套 iframe 时，优先从最顶层 ancestorOrigins 读取主站域名
+      if (loc && loc.ancestorOrigins && loc.ancestorOrigins.length > 0) {
+        for (let i = loc.ancestorOrigins.length - 1; i >= 0; i--) {
+          const ancestorHost = extractHostname(loc.ancestorOrigins[i]);
+          if (ancestorHost) return ancestorHost;
+        }
+      }
+      // 兜底：同源尝试读取顶层域名，跨域则回退到 referrer
+      try {
+        const topHost = (win.top && win.top.location && win.top.location.hostname ? win.top.location.hostname : "").toLowerCase().replace(/\.+$/, "");
+        if (topHost) return topHost;
+      } catch (_) {}
+      return extractHostname(win.document && win.document.referrer);
+    } catch (_) {
+      return "";
+    }
+  }
+
+  // 非受保护主站（及其内嵌的任何第三方组件）直接退出，零介入、零修改
+  if (!isProtectedHost(resolveTopHostname(window))) {
+    return;
+  }
 
   const TARGET_TZ = "America/New_York";
   const TARGET_LOCALE = "en-US";
@@ -35,21 +113,21 @@
     return prefix + families.join(", ");
   }
 
-  // Worker 后台线程前导环境对齐脚本（防止反欺诈引擎在 Blob/Data Worker 线程内对比时区与语言穿帮）
+  // Worker 后台线程前导环境对齐脚本（与主线程保持相同的美东时区与美式英语配置）
   const WORKER_BOOTSTRAP_CODE = "(" + function () {
     "use strict";
     try {
       const TZ = "America/New_York";
       const LOC = "en-US";
       const LANGS = Object.freeze(["en-US", "en"]);
-      const OrigDTF = self.Intl && self.Intl.DateTimeFormat;
+      const OrigIntl = self.Intl;
+      const OrigDTF = OrigIntl && OrigIntl.DateTimeFormat;
       const OrigDate = self.Date;
-      if (self.Navigator && self.Navigator.prototype) {
-        Object.defineProperty(self.Navigator.prototype, "language", { get: function () { return LOC; }, configurable: true });
-        Object.defineProperty(self.Navigator.prototype, "languages", { get: function () { return LANGS; }, configurable: true });
-      } else if (self.WorkerNavigator && self.WorkerNavigator.prototype) {
-        Object.defineProperty(self.WorkerNavigator.prototype, "language", { get: function () { return LOC; }, configurable: true });
-        Object.defineProperty(self.WorkerNavigator.prototype, "languages", { get: function () { return LANGS; }, configurable: true });
+      const OrigObject = self.Object || Object;
+      const navProto = (self.Navigator && self.Navigator.prototype) || (self.WorkerNavigator && self.WorkerNavigator.prototype);
+      if (navProto) {
+        OrigObject.defineProperty(navProto, "language", { get: function () { return LOC; }, configurable: true });
+        OrigObject.defineProperty(navProto, "languages", { get: function () { return LANGS; }, configurable: true });
       }
       if (OrigDTF) {
         const WrappedDTF = function DateTimeFormat(locales, options) {
@@ -58,20 +136,47 @@
           if (opts === undefined) {
             opts = { timeZone: TZ };
           } else if (opts && typeof opts === "object" && opts.timeZone === undefined) {
-            opts = Object.create(opts);
+            opts = OrigObject.create(opts);
             opts.timeZone = TZ;
           }
           return new.target ? Reflect.construct(OrigDTF, [loc, opts], new.target) : OrigDTF(loc, opts);
         };
         WrappedDTF.prototype = OrigDTF.prototype;
-        Object.setPrototypeOf(WrappedDTF, OrigDTF);
+        OrigObject.setPrototypeOf(WrappedDTF, OrigDTF);
         if (typeof OrigDTF.supportedLocalesOf === "function") {
           WrappedDTF.supportedLocalesOf = OrigDTF.supportedLocalesOf.bind(OrigDTF);
         }
-        self.Intl.DateTimeFormat = WrappedDTF;
+        OrigIntl.DateTimeFormat = WrappedDTF;
+
+        ["NumberFormat", "Collator", "PluralRules", "RelativeTimeFormat", "ListFormat"].forEach(function (name) {
+          const Orig = OrigIntl[name];
+          if (typeof Orig !== "function") return;
+          const Wrapped = function (locales, options) {
+            const loc = (locales === undefined) ? LOC : locales;
+            return new.target ? Reflect.construct(Orig, [loc, options], new.target) : Orig(loc, options);
+          };
+          Wrapped.prototype = Orig.prototype;
+          OrigObject.setPrototypeOf(Wrapped, Orig);
+          if (typeof Orig.supportedLocalesOf === "function") {
+            Wrapped.supportedLocalesOf = Orig.supportedLocalesOf.bind(Orig);
+          }
+          OrigIntl[name] = Wrapped;
+        });
       }
       if (OrigDTF && OrigDate) {
         const offsetFmt = new OrigDTF("en-US", { timeZone: TZ, timeZoneName: "shortOffset" });
+        const longTzFmt = new OrigDTF("en-US", { timeZone: TZ, timeZoneName: "long" });
+        const partsFmt = new OrigDTF("en-US", {
+          timeZone: TZ,
+          weekday: "short",
+          year: "numeric",
+          month: "short",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false
+        });
         const calcOffset = function (d) {
           const ms = OrigDate.prototype.getTime.call(d);
           if (Number.isNaN(ms)) return NaN;
@@ -87,7 +192,55 @@
           }
           return 300;
         };
+        const getFakeUtc = function (d) {
+          const off = calcOffset(d);
+          if (Number.isNaN(off)) return null;
+          return new OrigDate(OrigDate.prototype.getTime.call(d) - off * 60000);
+        };
+        const formatStrings = function (d) {
+          const off = calcOffset(d);
+          if (Number.isNaN(off)) return { dateStr: "Invalid Date", timeStr: "Invalid Date", fullStr: "Invalid Date" };
+          const map = {};
+          partsFmt.formatToParts(d).forEach(function (p) { map[p.type] = p.value; });
+          const hour = map.hour === "24" ? "00" : map.hour;
+          const sign = off <= 0 ? "+" : "-";
+          const abs = Math.abs(off);
+          const hh = String(Math.floor(abs / 60)).padStart(2, "0");
+          const mm = String(abs % 60).padStart(2, "0");
+          let tzLong = "Eastern Standard Time";
+          longTzFmt.formatToParts(d).forEach(function (p) {
+            if (p.type === "timeZoneName") tzLong = p.value;
+          });
+          const datePart = map.weekday + " " + map.month + " " + map.day + " " + map.year;
+          const timePart = hour + ":" + map.minute + ":" + map.second + " GMT" + sign + hh + mm + " (" + tzLong + ")";
+          return { dateStr: datePart, timeStr: timePart, fullStr: datePart + " " + timePart };
+        };
         OrigDate.prototype.getTimezoneOffset = function getTimezoneOffset() { return calcOffset(this); };
+        OrigDate.prototype.toString = function toString() { return formatStrings(this).fullStr; };
+        OrigDate.prototype.toTimeString = function toTimeString() { return formatStrings(this).timeStr; };
+        OrigDate.prototype.toDateString = function toDateString() { return formatStrings(this).dateStr; };
+        OrigDate.prototype.getFullYear = function getFullYear() { const f = getFakeUtc(this); return f ? f.getUTCFullYear() : NaN; };
+        OrigDate.prototype.getMonth = function getMonth() { const f = getFakeUtc(this); return f ? f.getUTCMonth() : NaN; };
+        OrigDate.prototype.getDate = function getDate() { const f = getFakeUtc(this); return f ? f.getUTCDate() : NaN; };
+        OrigDate.prototype.getDay = function getDay() { const f = getFakeUtc(this); return f ? f.getUTCDay() : NaN; };
+        OrigDate.prototype.getHours = function getHours() { const f = getFakeUtc(this); return f ? f.getUTCHours() : NaN; };
+        OrigDate.prototype.getMinutes = function getMinutes() { const f = getFakeUtc(this); return f ? f.getUTCMinutes() : NaN; };
+        OrigDate.prototype.getSeconds = function getSeconds() { const f = getFakeUtc(this); return f ? f.getUTCSeconds() : NaN; };
+        ["toLocaleString", "toLocaleDateString", "toLocaleTimeString"].forEach(function (fnName) {
+          const origFn = OrigDate.prototype[fnName];
+          if (typeof origFn !== "function") return;
+          OrigDate.prototype[fnName] = function (locales, options) {
+            const loc = (locales === undefined) ? LOC : locales;
+            let opts = options;
+            if (opts === undefined) {
+              opts = { timeZone: TZ };
+            } else if (opts && typeof opts === "object" && opts.timeZone === undefined) {
+              opts = OrigObject.create(opts);
+              opts.timeZone = TZ;
+            }
+            return origFn.call(this, loc, opts);
+          };
+        });
       }
     } catch (_) {}
   }.toString() + ")();\n";
@@ -457,35 +610,72 @@
       }
     } catch (_) {}
 
-    // 8. 守护内联 Blob / Data Web Worker 后台线程，消除主线程与 Worker 线程时区语言不一致警报
+    // 8. 守护内联 Blob Web Worker 后台线程（源头内存合并，避免 importScripts 遇到同步 revokeObjectURL 时报错崩溃）
     try {
       const OrigWorker = win.Worker;
       const OrigBlob = win.Blob;
       const OrigURL = win.URL;
-      if (typeof OrigWorker === "function" && typeof OrigBlob === "function" && OrigURL && typeof OrigURL.createObjectURL === "function") {
+      if (
+        typeof OrigWorker === "function" &&
+        typeof OrigBlob === "function" &&
+        OrigURL &&
+        typeof OrigURL.createObjectURL === "function" &&
+        typeof OrigURL.revokeObjectURL === "function"
+      ) {
+        const origCreateObjectURL = OrigURL.createObjectURL;
+        const origRevokeObjectURL = OrigURL.revokeObjectURL;
+        const blobMap = new Map();
+        const MAX_BLOB_CACHE = 256;
+        const MAX_BLOB_SIZE = 20 * 1024 * 1024;
+        const MEDIA_MIME_RE = /^(image|video|audio)\//i;
+
+        OrigURL.createObjectURL = markNative(function createObjectURL(obj) {
+          const url = Reflect.apply(origCreateObjectURL, this, arguments);
+          try {
+            const isBlobLike = obj && typeof obj === "object" && (obj instanceof OrigBlob || (typeof obj.size === "number" && typeof obj.slice === "function"));
+            if (isBlobLike && obj.size < MAX_BLOB_SIZE && !MEDIA_MIME_RE.test(obj.type || "")) {
+              if (blobMap.size >= MAX_BLOB_CACHE) {
+                const oldestKey = blobMap.keys().next().value;
+                if (oldestKey !== undefined) blobMap.delete(oldestKey);
+              }
+              blobMap.set(url, obj);
+            }
+          } catch (_) {}
+          return url;
+        }, "createObjectURL");
+
+        OrigURL.revokeObjectURL = markNative(function revokeObjectURL(url) {
+          try {
+            blobMap.delete(String(url));
+          } catch (_) {}
+          return Reflect.apply(origRevokeObjectURL, this, arguments);
+        }, "revokeObjectURL");
+
         const WrappedWorker = function Worker(scriptURL, options) {
           if (!new.target) {
-            throw new TypeError("Failed to construct 'Worker': Please use the 'new' operator.");
+            return OrigWorker.apply(this, arguments);
           }
-          const isModule = options && typeof options === "object" && options.type === "module";
           const urlStr = (scriptURL && typeof scriptURL === "object" && "href" in scriptURL) ? String(scriptURL.href) : String(scriptURL);
-          if (!isModule && typeof urlStr === "string" && (urlStr.indexOf("blob:") === 0 || urlStr.indexOf("data:") === 0)) {
+          if (typeof urlStr === "string" && urlStr.indexOf("blob:") === 0 && blobMap.has(urlStr)) {
+            const origBlob = blobMap.get(urlStr);
+            let mergedUrl = "";
             try {
-              const bootBlob = new OrigBlob(
-                [WORKER_BOOTSTRAP_CODE + "importScripts(" + JSON.stringify(urlStr) + ");\n"],
-                { type: "application/javascript" }
+              const mergedBlob = new OrigBlob(
+                [WORKER_BOOTSTRAP_CODE, "\n", origBlob],
+                { type: origBlob.type || "application/javascript" }
               );
-              const bootUrl = OrigURL.createObjectURL(bootBlob);
-              const instance = options !== undefined ? new OrigWorker(bootUrl, options) : new OrigWorker(bootUrl);
-              setTimeout(function () {
-                try { OrigURL.revokeObjectURL(bootUrl); } catch (_) {}
-              }, 15000);
-              return instance;
+              mergedUrl = origCreateObjectURL.call(OrigURL, mergedBlob);
+              const args = arguments.length > 1 ? [mergedUrl, options] : [mergedUrl];
+              return Reflect.construct(OrigWorker, args, new.target);
             } catch (_) {
-              // 若目标页存在严格 worker-src CSP 限制，自动平滑回退原生 Worker，确保页面功能零报错
+              // 若合并构造失败，平滑回退原生 Worker，确保页面功能正常
+            } finally {
+              if (mergedUrl) {
+                try { origRevokeObjectURL.call(OrigURL, mergedUrl); } catch (_) {}
+              }
             }
           }
-          return options !== undefined ? new OrigWorker(scriptURL, options) : new OrigWorker(scriptURL);
+          return Reflect.construct(OrigWorker, arguments, new.target);
         };
         WrappedWorker.prototype = OrigWorker.prototype;
         RealmObject.setPrototypeOf(WrappedWorker, OrigWorker);
