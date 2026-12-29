@@ -138,6 +138,7 @@ class EnvCheckTests(unittest.TestCase):
             extension_dir=ROOT / "extension",
             port_checker=lambda host, port: port != 8687,
             pac_fetcher=lambda url: "function FindProxyForURL(url, host) {}",
+            chrome_policy_runner=lambda: "",  # 隔离本机真实 Chrome 策略
             scutil_runner=lambda: "ProxyAutoConfigEnable : 0",
             egress_fetcher=lambda proxy_url: "198.51.100.25",
         )

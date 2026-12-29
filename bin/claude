@@ -7,6 +7,11 @@ set -euo pipefail
 CONFIG_FILE="$HOME/.config/claude-residential/residential.json"
 REAL_CLAUDE="$HOME/.local/bin/claude"
 
+if [[ -e "$HOME/.config/claude-residential/gateway.pin" ]]; then
+    echo "检测到持续核验配置，已停止旧启动器。请按路线 C 恢复受保护的入口。" >&2
+    exit 1
+fi
+
 if [[ ! -x "$REAL_CLAUDE" ]]; then
     echo "❌ 未找到底层 Claude 可执行文件: $REAL_CLAUDE" >&2
     exit 1

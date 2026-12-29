@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Claude 专用 · 本机住宅网关",
+  "description": "将本资料的外部网页请求交给本机 HTTP 网关 127.0.0.1:8121，不设置直连后备。仅用于 Claude 专用资料。",
+  "version": "1.0.0",
+  "permissions": ["proxy"],
+  "background": {"service_worker":"gateway.js"},
+  "action": {"default_title":"查看本机代理设置"}
+}

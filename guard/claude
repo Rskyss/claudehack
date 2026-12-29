@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+root="$HOME/.config/claude-residential"
+export HTTP_PROXY=http://127.0.0.1:8121
+export HTTPS_PROXY="$HTTP_PROXY" ALL_PROXY="$HTTP_PROXY"
+export http_proxy="$HTTP_PROXY" https_proxy="$HTTP_PROXY" all_proxy="$HTTP_PROXY"
+export NO_PROXY=localhost,127.0.0.1,::1 no_proxy=localhost,127.0.0.1,::1
+export TZ=America/New_York LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 LANGUAGE=en_US:en
+exec /usr/bin/sandbox-exec -f "$root/outbound.sb" __PYTHON__ -I -B "$root/launch.py" "$@"

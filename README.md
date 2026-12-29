@@ -6,17 +6,48 @@
 
 让指定站点使用明确的代理出口，让日常流量继续遵循原有网络设置。
 
-![Repository: v0.3.4](https://img.shields.io/badge/repository-v0.3.4-182b40?style=flat-square)
+![Repository: v0.4](https://img.shields.io/badge/repository-v0.4-182b40?style=flat-square)
 ![Platform: macOS](https://img.shields.io/badge/platform-macOS-182b40?style=flat-square)
-![Python: 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB?style=flat-square)
+![持续核验 Python 3.11+](https://img.shields.io/badge/guard_python-3.11%2B-3776AB?style=flat-square)
 ![Dependencies: Python standard library](https://img.shields.io/badge/dependencies-stdlib-4b7861?style=flat-square)
 ![Chrome extension: v2.5.0](https://img.shields.io/badge/extension-v2.5.0-c98769?style=flat-square)
 
-[安装方式](#安装方式) · [工作原理](#工作原理) · [快速开始](#快速开始) · [项目结构](#项目结构) · [验证与测试](#验证与测试) · [能力边界](#能力边界)
+[v0.4 持续核验](docs/持续核验安装指南.md) · [安装方式](#安装方式) · [工作原理](#工作原理) · [快速开始](#快速开始) · [项目结构](#项目结构) · [验证与测试](#验证与测试) · [能力边界](#能力边界)
 
 </div>
 
 ---
+
+## v0.4 快速安装
+
+想让 **Claude Code 和专用 Chrome 共用固定出口**，并在出口变化时断开连接？选择[路线 C · 持续核验安装指南](docs/持续核验安装指南.md)。它使用一个本机网关和两个独立扩展，无需更改系统 PAC 或占用 VPN 的 8687 端口。
+
+准备 macOS、Git、Python 3.11+、[官方原生 Claude Code](https://code.claude.com/docs/en/setup)、Chrome，以及已核实出口的固定 HTTP 代理。普通用户打开终端，先保存正在运行的会话。已有 `~/.config/claude-residential/residential.json` 的用户请跳过 `--init`。
+
+```sh
+git clone https://github.com/Rskyss/claudehack.git
+cd claudehack
+python3 guard/install.py --init
+python3 guard/install.py
+```
+
+预检不修改安装。核对文件清单后执行下一条命令，备份并更新启动器、重启 8121 服务和实测出口。
+
+```sh
+python3 guard/install.py --apply
+```
+
+**还差浏览器这一步。** 新建一份「Claude 专用」Chrome 个人资料，打开 `chrome://extensions` 并启用开发者模式，分别加载以下两个未打包的文件夹。
+
+| 从访达选择的文件夹 | 作用 |
+| --- | --- |
+| `~/Applications/ClaudeHack/claude-proxy` | 将该资料的网页流量交给本机 8121 网关，不配置直连后备 |
+| `~/Applications/ClaudeHack/extension` | 设置匹配页的语言、时区和 WebRTC 策略 |
+
+双击 `~/Applications/ClaudeHack/` 下的「检查 Claude 住宅出口.command」，在专用窗口访问 [ipify](https://api.ipify.org/) 另行确认出口与预期一致，再双击「启动 Claude Code.command」。旧会话需退出重开。该资料的其他网页也会消耗代理流量。
+
+> [!IMPORTANT]
+> 正常使用时约每 12 秒发起检测，单轮限时 12 秒。明确断线会关闭相应隧道。检测失败、锁定值不符或核验过期时，网关会切断已有转发并拦截新流量。上游静默更换 IP 存在检测延迟，最近一次核验从发起起最多有效 24 秒。此保护只覆盖经过网关的连接，不能保证每个目标都看到相同 IP。详见[适用范围、升级与回退](docs/持续核验安装指南.md)。
 
 ## 项目概览
 
@@ -36,24 +67,25 @@ ClaudeHack 将 **HTTP CONNECT 网关、SOCKS5 分流、PAC、Chrome 扩展与 CL
 
 ## 安装方式
 
-**这是包含 Chrome 插件的源码项目。** 你可以只安装插件，也可以在 macOS 上部署完整代理环境；如果你不熟悉命令行，也可以直接复制下方口令交给你的 AI 助手代为安装与体检。
+**三条安装路线按需选择，B 与 C 不要叠加部署。** 下方的 AI 安装口令默认选择 C。
 
 | 你的目标 | 应该怎么安装 | 需要什么 |
 | :--- | :--- | :--- |
-| **非技术普通用户：让 AI 帮我装好并检查** | 复制下方 **AI 安装口令** 发给 Claude Code / Cursor / Codex 等 AI 工具，由 AI 按 [AI 安装指南](docs/AI安装指南.md) 交互式部署并跑真机自检 | 本地 AI 工具、Chrome；若装完整代理环境需 macOS、Python 与自备上游代理 |
+| **持续核验、断线拒绝转发** | [路线 C · 持续核验](docs/持续核验安装指南.md) | macOS、Python 3.11+、原生 CLI、Chrome、固定 HTTP 代理 |
+| **让 AI 帮我装好并检查** | 复制下方口令给本机 AI 助手，遵循 [AI 安装指南](docs/AI安装指南.md) | 同路线 C |
 | 只使用插件的网页语言和 WebRTC 设置 | 按下方 **A：只安装 Chrome 插件** 加载 `extension` 文件夹 | Chrome；无需 Python 或运行代理服务 |
 | 使用本项目的指定代理出口和域名分流 | 按 **B：完整代理环境** 部署服务、填写上游配置并设置 PAC；插件按 A 单独加载 | macOS、Python、自备可用的上游代理 |
-| 已经装好并正常使用 | 继续使用现有环境，可随时运行 `python3 bin/env-check` 做真机环境自检 | 无需重新安装或重复启动服务 |
+| 已经装好并正常使用 | 路线 B 使用 `python3 bin/env-check`，路线 C 使用「检查 Claude 住宅出口.command」 | 无需重新安装或重复启动服务 |
 
 ### 非技术用户：一键复制给 AI 助手的安装口令
 
 如果你不熟悉终端命令，把本仓库下载解压（或提供仓库地址 `https://github.com/Rskyss/claudehack`）后，直接把下面这段话发给你的本地 AI 助手：
 
 ```text
-请先阅读这个仓库里的 docs/AI安装指南.md，按照里面的步骤帮我在电脑上完成“本地代理 + 浏览器分流与护盾插件”的全环境整理。需要我提供上游代理地址、端口、账号、密码的地方请直接用中文问我；安装完成后请运行 bin/env-check 帮我做一次真机环境体检并告诉我结果。
+请阅读 docs/AI安装指南.md 和 docs/持续核验安装指南.md，按路线 C 配置本机 Claude Code 和独立 Chrome 资料。先预检并说明会替换的入口，凭据让我在本机终端填写，不要在聊天中收集。配置后分别核对网关状态、两个扩展和浏览器实际出口，告诉我哪些已验证、哪些还没验证。
 ```
 
-**插件不包含住宅 IP，也不负责配置 PAC 或代理。** 只安装插件，网页仍使用浏览器原有网络出口；完整的网络分流需要本地服务与代理配置配合。
+**仅安装护盾不会改变代理。** 路线 C 的固定代理由单独的 `claude-proxy` 扩展设置。各路线均需自备上游才能使用固定出口。
 
 ### 住宅代理准备与验证
 
@@ -62,6 +94,10 @@ ClaudeHack 将 **HTTP CONNECT 网关、SOCKS5 分流、PAC、Chrome 扩展与 CL
 3. 配置后让 AI 运行环境自检，再用实际使用 Claude 的 Chrome 窗口打开 [IPPure Claude 检测](https://ippure.com/claude)，查看 Claude 出口 IP 是否符合预期，以及页面显示的网络和浏览器环境提示。IPPure 是第三方检测，结果仅供参考，不能保证免验证码或身份验证。
 
 ## 工作原理
+
+**路线 C** 将 CLI 和专用 Chrome 的请求交给同一网关。网关仅连接锁定的上游，通过同一代理验证出口。没有有效核验时拒绝放行。CLI 额外使用 macOS 进程网络限制，Chrome 依赖启用中的固定代理扩展。
+
+**路线 B** 按下图分流。以下 PAC 和 SOCKS 规则只适用于路线 B。
 
 ```mermaid
 flowchart LR
@@ -97,6 +133,9 @@ flowchart LR
 这条路线只需安装浏览器插件；下方三个 Python 服务属于完整代理路线，无需为了加载插件而运行。语言和美东时间设置作用于匹配页面及已实现的 API；WebRTC 策略作用于安装扩展的整个 Chrome 配置文件，该配置文件内其他网页也共用这项策略。具体范围见[能力边界](#能力边界)。
 
 ### B. 完整代理环境（macOS）
+
+> [!WARNING]
+> 本节为旧版 PAC 分流方式，只在 CLI 启动时核验。已使用路线 C 或存在 `~/.config/claude-residential/gateway.pin` 时，停止执行本节和下方旧版常驻部署。请先阅读[回退步骤](docs/持续核验安装指南.md)。
 
 选择这条路线时，先准备可用的上游 HTTP 代理及其凭据。以下命令用于本地代理服务；插件依照 A 路线单独安装。
 
@@ -197,6 +236,8 @@ export PATH="$HOME/.config/claude-residential/bin:$PATH"
 
 | 路径 | 职责 |
 | :--- | :--- |
+| [`guard/`](guard/) | 路线 C 的持续核验网关、macOS 进程网络限制、启动器和安装器 |
+| [`guard/claude-proxy/`](guard/claude-proxy/) | 路线 C 的 Chrome 固定代理扩展 v1.0.0 |
 | [`gateway/retry_proxy.py`](gateway/retry_proxy.py) | HTTP / CONNECT 网关，端口 `8121` |
 | [`gateway/split_proxy.py`](gateway/split_proxy.py) | SOCKS5 域名分流，端口 `8687` |
 | [`gateway/proxy.pac`](gateway/proxy.pac) | 浏览器自动代理规则 |
@@ -209,6 +250,8 @@ export PATH="$HOME/.config/claude-residential/bin:$PATH"
 | [`tests/`](tests/) | 离线回归测试 |
 
 ## macOS 常驻部署
+
+以下手动模板仅适用于路线 B。路线 C 已由安装器部署用户级 LaunchAgent。
 
 常驻运行使用 [`macos/launchd/`](macos/launchd/) 中的模板。模板需要填写实际路径，仓库不会自动覆盖或启用系统服务。
 
@@ -246,6 +289,8 @@ helper 从用户目录读取 PAC 作为配置数据，但 root 执行的脚本�
 </details>
 
 ## 验证与测试
+
+路线 C 请按照[持续核验指南](docs/持续核验安装指南.md)分别检查网关和浏览器。下方 `env-check` 用于 B，完整测试套件需要 Python 3.11+、Node.js 22+ 和临时回环端口。
 
 ### 1. 真机环境自检（检查当前机器是否配置就绪）
 
@@ -303,7 +348,7 @@ bash -n macos/proxy-guard.sh
 - **域名覆盖**：只有已列入名单且实际使用这些代理组件的请求受规则约束。新增第三方域名和银行验证页面不保证覆盖。
 - **配置文件隔离**：Chrome 独立配置文件提供存储层面的逻辑隔离，不等于独立硬件或操作系统。
 - **时间及 Worker 覆盖**：扩展改写匹配页面部分日期、时区和语言接口；部分非 module 的 blob/data Worker 仅改写部分时间接口，未覆盖外部 URL Worker 和 module Worker。时间构造、修改和读取等接口可能不一致，网页显示和功能可能受影响，不能保证无时区泄露。
-- **CLI 隔离**：启动前出口检查与代理环境变量不等于操作系统级网络隔离，也不保证所有子进程都遵循代理设置。外部程序（如飞书机器人、IDE 插件、launchd 服务）若绕过 `~/.config/claude-residential/bin/claude` 直接调用 `~/.local/bin/claude`，住宅出口核验与美东时区锁定均不会生效。
+- **路线 B 的 CLI 隔离**：启动前出口检查与代理环境变量不等于操作系统级网络隔离，也不保证所有子进程都遵循代理设置。外部程序（如飞书机器人、IDE 插件、launchd 服务）若绕过 `~/.config/claude-residential/bin/claude` 直接调用 `~/.local/bin/claude`，住宅出口核验与美东时区锁定均不会生效。
 - **平台认证**：网络连通或第三方 IP 评分不能证明平台不会要求 KYC、验证码或银行卡认证。手机内购也不能被承诺为免 KYC 通道；账单地址应使用发卡行登记的真实地址。
 
 ## 开发与版本规范

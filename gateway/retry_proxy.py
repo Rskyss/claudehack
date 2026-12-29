@@ -301,6 +301,8 @@ def handle(conn):
 
 
 def main():
+    if os.path.lexists(os.path.join(os.path.dirname(CONFIG_PATH), "gateway.pin")):
+        raise SystemExit("检测到持续核验配置。请按路线 C 启动网关，拒绝降级。")
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     server.bind(LISTEN)

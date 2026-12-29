@@ -13,3 +13,9 @@ backups/
 # Compiled local helpers and generated templates
 install-proxy
 build/
+
+# Guard pins, local copies and generated launchers
+gateway.pin
+before-guard-*/
+.guard-backup-*/
+.ruff_cache/
